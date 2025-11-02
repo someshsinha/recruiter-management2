@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter Management Platform</title>
+    <!-- Font Awesome for social icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --primary-light: #dbeafe;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Navbar */
+        nav {
+            background: var(--card);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: var(--text-light);
+            font-weight: 500;
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover {
+            color: var(--text);
+            background: var(--bg);
+        }
+        .nav-link.active {
+            color: var(--primary);
+            background: var(--primary-light);
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-sm {
+            padding: 0.3rem 0.8rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: var(--secondary); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-outline:hover { background: var(--bg); }
+        
+        /* Page Structure */
+        .page { display: none; }
+        .page.active { display: block; }
+        .page-content {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .page-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Page Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 2rem 0 1.5rem;
+        }
+        .page-header h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+            border: 1px solid var(--border);
+        }
+        .card-header {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        /* Forms */
+        .form-group { margin-bottom: 1rem; }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: 'Inter', sans-serif;
+            transition: border 0.3s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        textarea { resize: vertical; min-height: 100px; }
+
+        .input-with-icon {
+            position: relative;
+        }
+        .input-with-icon svg {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            fill: var(--text-light);
+        }
+        .input-with-icon input {
+            padding-left: 2.5rem;
+        }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        /* Job Card */
+        .job-card {
+            background: var(--card);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .job-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .job-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+        .job-meta {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin: 0.5rem 0;
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-applied { background: #dbeafe; color: #1e40af; }
+        .badge-screening { background: #fef3c7; color: #92400e; }
+        .badge-interview { background: #e0e7ff; color: #3730a3; }
+        .badge-offer { background: #dcfce7; color: #166534; }
+        .badge-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Applicant Profile Page */
+        .profile-viewer-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+        }
+
+        .profile-viewer-sidebar .card {
+            position: sticky;
+            top: 100px;
+        }
+
+        .profile-viewer-main {
+            min-width: 0;
+        }
+
+        .profile-socials {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .profile-socials a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+        .profile-socials a:hover {
+            background-color: var(--bg);
+        }
+        .profile-socials a i {
+            width: 20px;
+            text-align: center;
+            color: var(--text-light);
+        }
+
+        .resume-embed {
+            width: 100%;
+            height: 100vh;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        
+        /* NEW: Profile Display View */
+        .profile-display-group {
+            margin-bottom: 1.5rem;
+        }
+        .profile-display-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-light);
+            margin-bottom: 0.25rem;
+        }
+        .profile-display-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        #profileDisplaySocials {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 0.5rem;
+        }
+        #profileDisplaySocials a {
+            font-size: 1.5rem;
+            color: var(--text-light);
+            transition: color 0.2s;
+        }
+        #profileDisplaySocials a:hover {
+            color: var(--primary);
+        }
+        /* END: Profile Display View */
+
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td { padding: 1rem; text-align: left; }
+        th {
+            background: var(--bg);
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+        tr:not(:last-child) { border-bottom: 1px solid var(--border); }
+        td strong { color: var(--text); }
+
+        /* Alert */
+        .alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 6px;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .alert.show { display: block; animation: slideDown 0.3s; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .alert-success { background: #10b981; color: white; }
+        .alert-error { background: #ef4444; color: white; }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        .loading.show { display: block; }
+        .spinner {
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: var(--card);
+            border-radius: 8px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .modal-title { font-size: 1.25rem; font-weight: 600; }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+
+        /* Auth Pages */
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        }
+        .auth-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .auth-header { text-align: center; margin-bottom: 2rem; }
+        .auth-header h1 {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        .auth-toggle {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-light);
+        }
+        .auth-toggle a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-label { color: var(--text-light); font-size: 0.9rem; }
+
+        /* Pipeline Chart */
+        .pipeline-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .bar-group {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .bar-label {
+            width: 120px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-light);
+            text-transform: capitalize;
+        }
+        .bar-container {
+            flex: 1;
+            background: var(--bg);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .bar {
+            height: 20px;
+            background: var(--primary);
+            border-radius: 6px;
+            transition: width 0.5s ease-out;
+            text-align: right;
+            padding-right: 8px;
+            color: white;
+            font-size: 0.8rem;
+            line-height: 20px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none; /* Simple responsive hide */
+            }
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .profile-viewer-layout {
+                grid-template-columns: 1fr;
+            }
+            .profile-viewer-sidebar .card {
+                position: static;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+        
+        .icon-input-group i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+        }
+    </style>
+</head>
+<body>
+    <!-- Alert -->
+    <div id="alert" class="alert"></div>
+
+    <!-- Auth Pages -->
+    <div id="authPage" class="page active">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1>🎯 RecruitPro</h1>
+                    <p id="authSubtitle">Sign in to your account</p>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="loginEmail" required placeholder="your@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="registerForm" class="hidden">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="registerName" required placeholder="John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="registerEmail" required placeholder="your@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="registerPassword" required placeholder="••••••••">
+                    </div>
+                    <div class="form-group">
+                        <label>I am a...</label>
+                        <select id="registerRole" required>
+                            <option value="">Select Role</option>
+                            <option value="applicant">Job Seeker</option>
+                            <option value="recruiter">Recruiter</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="domainField" style="display: none;">
+                        <label>Domain/Specialization</label>
+                        <input type="text" id="registerDomain" placeholder="e.g., Software Engineering">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+                </form>
+
+                <div class="auth-toggle">
+                    <span id="authToggleText">Don't have an account?</span>
+                    <a href="#" id="authToggleLink">Sign Up</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="appPage" class="page">
+        <!-- Navigation -->
+        <nav>
+            <div class="container">
+                <div class="logo">🎯 RecruitPro</div>
+                <div class="nav-links">
+                    <a href="#" class="nav-link active" id="nav-dashboard">Dashboard</a>
+                    
+                    <!-- Recruiter Links -->
+                    <a href="#" class="nav-link hidden" id="nav-jobs">Jobs</a>
+                    <a href="#" class="nav-link hidden" id="nav-clients">Clients</a>
+                    
+                    <!-- All Users -->
+                    <a href="#" class="nav-link" id="nav-profile">Profile</a>
+
+                    <span id="userWelcome" style="color: var(--text-light); margin-left: auto; margin-right: 1rem;"></span>
+                    <button class="btn btn-outline" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container">
+            <!-- Loading Spinner -->
+            <div id="mainLoading" class="loading">
+                <div class="spinner"></div>
+            </div>
+
+            <!-- Dashboard Page -->
+            <div id="dashboardPage" class="page-content active">
+                <!-- Applicant Dashboard -->
+                <div id="applicantDashboard" class="hidden">
+                    <div class="page-header">
+                        <h2>Applicant Dashboard</h2>
+                    </div>
+                    <div class="stats" id="applicantStatsContainer"></div>
+
+                    <div class="card">
+                        <div class="card-header">My Applications</div>
+                        <div id="myApplicationsList"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">Available Jobs (Matching Your Domain)</div>
+                        <div id="jobsListApplicant"></div>
+                    </div>
+                </div>
+
+                <!-- Recruiter Dashboard -->
+                <div id="recruiterDashboard" class="hidden">
+                    <div class="page-header">
+                        <h2>Recruiter Dashboard</h2>
+                    </div>
+                    <div class="stats" id="recruiterStatsContainer"></div>
+
+                    <div class="grid grid-2">
+                        <div class="card">
+                            <div class="card-header">Recent Applications</div>
+                            <div id="recentApplicationsList"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">Hiring Pipeline</div>
+                            <div class="pipeline-chart" id="pipelineChart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recruiter: Jobs Page -->
+            <div id="jobsPage" class="page-content">
+                <div class="page-header">
+                    <h2>Jobs Management</h2>
+                    <button class="btn btn-primary" onclick="showModal('createJobModal')">+ Post New Job</button>
+                </div>
+                <div class="card">
+                    <div id="jobsListRecruiter"></div>
+                </div>
+            </div>
+
+            <!-- Recruiter: Clients Page -->
+            <div id="clientsPage" class="page-content">
+                <div class="page-header">
+                    <h2>Client Management</h2>
+                    <button class="btn btn-primary" onclick="showModal('createClientModal')">+ Add New Client</button>
+                </div>
+                <div class="card">
+                    <div id="clientsList"></div>
+                </div>
+            </div>
+
+            <!-- Applicant/Recruiter: Profile Page -->
+            <div id="profilePage" class="page-content">
+                <div class="page-header">
+                    <h2>My Profile</h2>
+                    <!-- NEW: Edit Profile Button -->
+                    <button class="btn btn-primary" id="editProfileBtn">Edit Profile</button>
+                </div>
+
+                <!-- NEW: Profile Display View -->
+                <div id="profileDisplayView">
+                    <div class="grid grid-2">
+                        <div class="card">
+                            <div class="card-header">My Details</div>
+                            <div class="profile-display-group">
+                                <div class="profile-display-label">Full Name</div>
+                                <div class="profile-display-value" id="profileDisplayName"></div>
+                            </div>
+                            <div class="profile-display-group">
+                                <div class="profile-display-label">Email</div>
+                                <div class="profile-display-value" id="profileDisplayEmail"></div>
+                            </div>
+                            <div class="profile-display-group" id="profileDisplayDomainContainer">
+                                <div class="profile-display-label">Domain</div>
+                                <div class="profile-display-value" id="profileDisplayDomain"></div>
+                            </div>
+                            <div class="profile-display-group">
+                                <div class="profile-display-label">Socials</div>
+                                <div id="profileDisplaySocials">
+                                    <!-- JS inserts social icons here -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card" id="profileDisplayResumeContainer">
+                            <div class="card-header">My Resume</div>
+                            <div id="profileDisplayResumeStatus"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- NEW: Profile Edit View (Forms) - Now hidden by default -->
+                <div id="profileEditView" class="hidden">
+                    <div class="grid grid-2">
+                        <div class="card">
+                            <div class="card-header">Edit Details</div>
+                            
+                            <form id="profileForm">
+                                <div class="form-group">
+                                    <label>Full Name</label>
+                                    <input type="text" id="profileName" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Email</label>
+                                    <input type="email" id="profileEmail" disabled style="background: var(--bg);">
+                                </div>
+                                <div class="form-group" id="profileDomainField">
+                                    <label>Domain/Specialization</label>
+                                    <input type="text" id="profileDomain" placeholder="e.g., Software Engineering">
+                                </div>
+                                
+                                <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border);">
+                                
+                                <div class="card-header" style="font-size: 1.1rem; padding: 0 0 1rem 0; margin: 0;">Social Links</div>
+                                
+                                <div class="form-group">
+                                    <label>LinkedIn URL</label>
+                                    <div class="input-with-icon">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.783-1.75-1.75s.784-1.75 1.75-1.75 1.75.783 1.75 1.75-.783 1.75-1.75 1.75zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"></path></svg>
+                                        <input type="url" id="linkedin_url" placeholder="https://www.linkedin.com/in/...">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>GitHub URL</label>
+                                    <div class="input-with-icon">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"></path></svg>
+                                        <input type="url" id="github_url" placeholder="https://github.com/...">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Portfolio URL</label>
+                                    <div class="input-with-icon">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c5.514 0 10 4.486 10 10s-4.486 10-10 10-10-4.486-10-10 4.486-10 10-10zm0-2c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm-3.5 8c.828 0 1.5.672 1.5 1.5s-.672 1.5-1.5 1.5-1.5-.672-1.5-1.5.672-1.5 1.5-1.5zm7 0c.828 0 1.5.672 1.5 1.5s-.672 1.5-1.5 1.5-1.5-.672-1.5-1.5.672-1.5 1.5-1.5zm-3.5 6c-2.484 0-4.5 2.015-4.5 4.5 0 .276.224.5.5.5h8c.276 0 .5-.224.5-.5 0-2.485-2.016-4.5-4.5-4.5z"></path></svg>
+                                        <input type="url" id="portfolio_url" placeholder="https://my-website.com">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Twitter URL</label>
+                                    <div class="input-with-icon">
+                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-.422.724-.665 1.565-.665 2.458 0 1.613.823 3.033 2.071 3.863-.768-.024-1.492-.235-2.124-.585v.06c0 2.256 1.605 4.14 3.737 4.568-.39.106-.803.162-1.227.162-.3 0-.593-.028-.877-.081.593 1.85 2.313 3.198 4.352 3.234-1.595 1.25-3.604 1.995-5.791 1.995-.376 0-.747-.022-1.112-.065 2.062 1.323 4.51 2.092 7.14 2.092 8.57 0 13.255-7.098 13.255-13.254 0-.2-.005-.403-.014-.602.91-.658 1.7-1.47 2.323-2.41z"></svG>
+                                        <input type="url" id="twitter_url" placeholder="https://twitter.com/...">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">Save Changes</button>
+                                <button type="button" class="btn btn-outline" id="cancelEditProfileBtn">Cancel</button>
+                            </form>
+                        </div>
+
+                        <div id="resumeCardContainer" class="hidden">
+                            <div class="card">
+                                <div class="card-header">My Resume</div>
+                                <div id="resumeStatus" style="margin-bottom: 1.5rem;">
+                                    <p style="color: var(--text-light);">No default resume uploaded.</p>
+                                </div>
+                                <form id="resumeForm">
+                                    <div class="form-group">
+                                        <label>Upload New Resume</label>
+                                        <input type="file" id="profileResume" accept=".pdf,.doc,.docx" required>
+                                        <small style="color: var(--text-light);">This will be your default resume for new applications.</small>
+                                    </div>
+                                    <button type="submit" class="btn btn-secondary">Upload Resume</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- END: Profile Edit View -->
+            </div>
+
+            <!-- Recruiter: Applicant Profile Viewer Page -->
+            <div id="applicantProfilePage" class="page-content">
+                <div class="page-header">
+                    <h2 id="applicantProfileName">Applicant Profile</h2>
+                    <button class="btn btn-outline" id="backToJobsBtn">← Back to Jobs</button>
+                </div>
+
+                <div id="applicantProfileLoading" class="loading show">
+                    <div class="spinner"></div>
+                </div>
+
+                <div id="applicantProfileContent" class="profile-viewer-layout hidden">
+                    <!-- Left Sidebar -->
+                    <aside class="profile-viewer-sidebar">
+                        <div class="card">
+                            <h3 id="applicantCardName"></h3>
+                            <p id="applicantCardDomain" style="color: var(--primary); font-weight: 600; margin-bottom: 1rem;"></p>
+                            
+                            <div class="profile-socials" id="applicantCardSocials">
+                                <!-- JS will render socials here -->
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">Contact Applicant</div>
+                            <form id="contactApplicantForm">
+                                <input type="hidden" id="contactApplicantEmail">
+                                <div class="form-group">
+                                    <label>Subject</label>
+                                    <input type="text" id="contactSubject" value="Regarding your application for...">
+                                </div>
+                                <div class="form-group">
+                                    <label>Message</label>
+                                    <textarea id="contactMessage" rows="6" placeholder="Hi [Applicant Name], we were impressed with your profile and would like to schedule an interview..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width: 100%;">Send via Email App</button>
+                            </form>
+                        </div>
+                    </aside>
+
+                    <!-- Main Content -->
+                    <main class="profile-viewer-main">
+                        <div class="card">
+                            <div class="card-header">Applicant Resume</div>
+                            <iframe id="applicantResumeEmbed" class="resume-embed" src=""></iframe>
+                        </div>
+                    </main>
+                </div>
+            </div>
+            <!-- END: New Page -->
+
+        </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Create Client Modal -->
+    <div id="createClientModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add New Client</h3>
+                <button class="close-modal" onclick="hideModal('createClientModal')">×</button>
+            </div>
+            <form id="createClientForm">
+                <div class="form-group">
+                    <label>Company Name *</label>
+                    <input type="text" id="clientName" required>
+                </div>
+                <div class="form-group">
+                    <label>Industry</label>
+                    <input type="text" id="clientIndustry">
+                </div>
+                <div class="form-group">
+                    <label>Website</label>
+                    <input type="url" id="clientWebsite" placeholder="https://">
+                </div>
+                <div class="form-group">
+                    <label>Company Size</label>
+                    <input type="number" id="clientSize" min="1">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Create Client</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Job Modal -->
+    <div id="createJobModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Post New Job</h3>
+                <button class="close-modal" onclick="hideModal('createJobModal')">×</button>
+            </div>
+            <form id="createJobForm">
+                <div class="form-group">
+                    <label>Client *</label>
+                    <select id="jobClient" required><option value="">Loading clients...</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Job Title *</label>
+                    <input type="text" id="jobTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Domain *</label>
+                    <input type="text" id="jobDomain" required placeholder="e.g., Software Engineering">
+                </div>
+                <div class="form-group">
+                    <label>Location *</label>
+                    <input type="text" id="jobLocation" required>
+                </div>
+                <div class="form-group">
+                    <label>Job Type *</label>
+                    <select id="jobType" required>
+                        <option value="Full-Time">Full-Time</option>
+                        <option value="Part-Time">Part-Time</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Remote">Remote</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description *</label>
+                    <textarea id="jobDescription" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Requirements *</label>
+                    <textarea id="jobRequirements" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Salary Range</label>
+                    <input type="text" id="jobSalary" placeholder="e.g., $80,000 - $120,000">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Post Job</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- NEW: Update Job Modal -->
+    <div id="updateJobModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Update Job</h3>
+                <button class="close-modal" onclick="hideModal('updateJobModal')">×</button>
+            </div>
+            <form id="updateJobForm">
+                <input type="hidden" id="updateJobId">
+                <div class="form-group">
+                    <label>Client *</label>
+                    <select id="updateJobClient" required><option value="">Loading clients...</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Job Title *</label>
+                    <input type="text" id="updateJobTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Domain *</label>
+                    <input type="text" id="updateJobDomain" required placeholder="e.g., Software Engineering">
+                </div>
+                <div class="form-group">
+                    <label>Location *</label>
+                    <input type="text" id="updateJobLocation" required>
+                </div>
+                <div class="form-group">
+                    <label>Job Type *</label>
+                    <select id="updateJobType" required>
+                        <option value="Full-Time">Full-Time</option>
+                        <option value="Part-Time">Part-Time</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Remote">Remote</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description *</label>
+                    <textarea id="updateJobDescription" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Requirements *</label>
+                    <textarea id="updateJobRequirements" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Salary Range</label>
+                    <input type="text" id="updateJobSalary" placeholder="e.g., $80,000 - $120,000">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Apply Job Modal -->
+    <div id="applyJobModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Apply for Job</h3>
+                <button class="close-modal" onclick="hideModal('applyJobModal')">×</button>
+            </div>
+            <form id="applyJobForm">
+                <input type="hidden" id="applyJobId">
+                
+                <!-- NEW: Resume Status -->
+                <div id="applyResumeStatus" style="margin-bottom: 1rem; font-size: 0.9rem;"></div>
+
+                <div class="form-group">
+                    <label id="applyResumeLabel">Upload Resume</label>
+                    <input type="file" id="applyResume" accept=".pdf,.doc,.docx">
+                    <small style="color: var(--text-light);" id="applyResumeHelpText">Leave empty to use your profile resume.</small>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Application</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- View Applications Modal -->
+    <div id="viewApplicationsModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="jobAppsModalTitle">Applications</h3>
+                <button class="close-modal" onclick="hideModal('viewApplicationsModal')">×</button>
+            </div>
+            <div id="jobAppsModalBody">
+                <!-- Content will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+

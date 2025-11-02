@@ -1,0 +1,961 @@
+import React, { useState, useEffect } from 'react';
+import { Briefcase, Building2, LogOut, Search, Plus, Edit, Trash2, MapPin, Calendar, DollarSign } from 'lucide-react';
+
+const API_BASE_URL = 'http://localhost:3000/api';
+
+export default function App() {
+  const [currentView, setCurrentView] = useState('login');
+  const [userRole, setUserRole] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [user, setUser] = useState(null);
+  const [notification, setNotification] = useState(null);
+
+  useEffect(() => {
+    if (token) {
+      const savedUser = JSON.parse(localStorage.getItem('user') || '{}');
+      setUser(savedUser);
+      setUserRole(savedUser.role);
+      setCurrentView(savedUser.role === 'recruiter' ? 'dashboard' : 'jobs');
+    }
+  }, [token]);
+
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+    setUserRole(null);
+    setCurrentView('login');
+    showNotification('Logged out successfully');
+  };
+
+  if (!token || currentView === 'login') {
+    return <LoginView />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Notification />
+      {currentView === 'jobs' && <JobsView />}
+      {currentView === 'profile' && <ProfileView />}
+      {currentView === 'dashboard' && <RecruiterDashboard />}
+    </div>
+  );
+
+  function Notification() {
+    if (!notification) return null;
+    const bgColor = notification.type === 'success' ? 'bg-green-500' : 'bg-red-500';
+    return (
+      <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg ${bgColor} text-white`}>
+        {notification.message}
+      </div>
+    );
+  }
+
+  function LoginView() {
+    const [isRegister, setIsRegister] = useState(false);
+    const [formData, setFormData] = useState({
+      email: '',
+      password: '',
+      name: '',
+      role: 'candidate'
+    });
+    const [loading, setLoading] = useState(false);
+
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      setLoading(true);
+      try {
+        const endpoint = isRegister ? '/auth/register' : '/auth/login';
+        const response = await fetch(API_BASE_URL + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData)
+        });
+        const data = await response.json();
+        
+        if (response.ok) {
+          if (isRegister) {
+            showNotification('Registration successful! Check email.');
+            setIsRegister(false);
+          } else {
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+            setToken(data.token);
+            setUser(data.user);
+            setUserRole(data.user.role);
+            showNotification('Login successful!');
+          }
+        } else {
+          showNotification(data.message || 'Failed', 'error');
+        }
+      } catch (error) {
+        showNotification('Network error', 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 rounded-full mb-4">
+              <Briefcase className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900">Recruiter MS</h1>
+            <p className="text-gray-600 mt-2">
+              {isRegister ? 'Create account' : 'Welcome back'}
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {isRegister && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  required
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <input
+                type="email"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                value={formData.email}
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+              <input
+                type="password"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                value={formData.password}
+                onChange={(e) => setFormData({...formData, password: e.target.value})}
+                required
+              />
+            </div>
+
+            {isRegister && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                <select
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                  value={formData.role}
+                  onChange={(e) => setFormData({...formData, role: e.target.value})}
+                >
+                  <option value="candidate">Candidate</option>
+                  <option value="recruiter">Recruiter</option>
+                </select>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {loading ? 'Processing...' : (isRegister ? 'Register' : 'Login')}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <button
+              onClick={() => setIsRegister(!isRegister)}
+              className="text-indigo-600 hover:text-indigo-700 font-medium"
+            >
+              {isRegister ? 'Have account? Login' : 'Need account? Register'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function JobsView() {
+    const [jobs, setJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedJob, setSelectedJob] = useState(null);
+
+    useEffect(() => {
+      fetchJobs();
+    }, []);
+
+    const fetchJobs = async () => {
+      try {
+        const response = await fetch(API_BASE_URL + '/jobs', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await response.json();
+        setJobs(data.jobs || []);
+      } catch (error) {
+        showNotification('Failed to fetch jobs', 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const applyForJob = async (jobId) => {
+      try {
+        const response = await fetch(API_BASE_URL + '/applications', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ job_id: jobId })
+        });
+        
+        if (response.ok) {
+          showNotification('Application submitted!');
+        } else {
+          const data = await response.json();
+          showNotification(data.message || 'Failed', 'error');
+        }
+      } catch (error) {
+        showNotification('Failed to apply', 'error');
+      }
+    };
+
+    const filteredJobs = jobs.filter(job => {
+      const title = job.title || '';
+      const desc = job.description || '';
+      return title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+             desc.toLowerCase().includes(searchTerm.toLowerCase());
+    });
+
+    if (selectedJob) {
+      return (
+        <div className="p-6">
+          <button
+            onClick={() => setSelectedJob(null)}
+            className="mb-4 text-indigo-600 hover:text-indigo-700"
+          >
+            ← Back to jobs
+          </button>
+          <div className="bg-white rounded-lg shadow-lg p-8">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">{selectedJob.title}</h2>
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="flex items-center text-gray-600">
+                <Building2 className="w-5 h-5 mr-2" />
+                {selectedJob.company_name || 'Company'}
+              </div>
+              <div className="flex items-center text-gray-600">
+                <MapPin className="w-5 h-5 mr-2" />
+                {selectedJob.location || 'Location'}
+              </div>
+              <div className="flex items-center text-gray-600">
+                <DollarSign className="w-5 h-5 mr-2" />
+                {selectedJob.salary || 'Competitive'}
+              </div>
+              <div className="flex items-center text-gray-600">
+                <Calendar className="w-5 h-5 mr-2" />
+                {new Date(selectedJob.created_at).toLocaleDateString()}
+              </div>
+            </div>
+            <div className="mb-6">
+              <h3 className="text-xl font-semibold mb-2">Description</h3>
+              <p className="text-gray-700 whitespace-pre-wrap">{selectedJob.description}</p>
+            </div>
+            {userRole === 'candidate' && (
+              <button
+                onClick={() => applyForJob(selectedJob.id)}
+                className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700"
+              >
+                Apply Now
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">Available Jobs</h2>
+          <div className="flex gap-4">
+            {userRole === 'candidate' && (
+              <button
+                onClick={() => setCurrentView('profile')}
+                className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+              >
+                Profile
+              </button>
+            )}
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </button>
+          </div>
+        </div>
+        <div className="mb-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-3 text-gray-400 w-5 h-5" />
+            <input
+              type="text"
+              placeholder="Search jobs..."
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {filteredJobs.map(job => (
+              <div key={job.id} className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
+                <div className="flex justify-between items-start mb-3">
+                  <h3 className="text-xl font-semibold text-gray-900">{job.title}</h3>
+                  <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm">
+                    {job.status || 'Open'}
+                  </span>
+                </div>
+                <p className="text-gray-600 mb-4">{job.description}</p>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-4 text-sm text-gray-500">
+                    <span className="flex items-center">
+                      <Building2 className="w-4 h-4 mr-1" />
+                      {job.company_name || 'Company'}
+                    </span>
+                    <span className="flex items-center">
+                      <MapPin className="w-4 h-4 mr-1" />
+                      {job.location || 'Remote'}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setSelectedJob(job)}
+                    className="text-indigo-600 hover:text-indigo-700 font-medium"
+                  >
+                    View Details →
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function ProfileView() {
+    const [profile, setProfile] = useState({
+      full_name: '',
+      phone: '',
+      address: '',
+      skills: '',
+      experience: '',
+      education: ''
+    });
+    const [resume, setResume] = useState(null);
+
+    useEffect(() => {
+      fetchProfile();
+    }, []);
+
+    const fetchProfile = async () => {
+      try {
+        const response = await fetch(API_BASE_URL + '/profile', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.profile) {
+            setProfile(data.profile);
+          }
+        }
+      } catch (error) {
+        console.error('Failed');
+      }
+    };
+
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      const formData = new FormData();
+      Object.keys(profile).forEach(key => formData.append(key, profile[key]));
+      if (resume) formData.append('resume', resume);
+
+      try {
+        const response = await fetch(API_BASE_URL + '/profile', {
+          method: profile.id ? 'PUT' : 'POST',
+          headers: { 'Authorization': 'Bearer ' + token },
+          body: formData
+        });
+        
+        if (response.ok) {
+          showNotification('Profile updated!');
+          fetchProfile();
+        }
+      } catch (error) {
+        showNotification('Failed to update', 'error');
+      }
+    };
+
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">My Profile</h2>
+          <div className="flex gap-4">
+            <button
+              onClick={() => setCurrentView('jobs')}
+              className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+            >
+              Back
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </button>
+          </div>
+        </div>
+        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-6 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+              <input
+                type="text"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                value={profile.full_name}
+                onChange={(e) => setProfile({...profile, full_name: e.target.value})}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+              <input
+                type="tel"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                value={profile.phone}
+                onChange={(e) => setProfile({...profile, phone: e.target.value})}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
+            <input
+              type="text"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              value={profile.address}
+              onChange={(e) => setProfile({...profile, address: e.target.value})}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Skills</label>
+            <textarea
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              rows="2"
+              value={profile.skills}
+              onChange={(e) => setProfile({...profile, skills: e.target.value})}
+              placeholder="JavaScript, React, Node.js..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Experience</label>
+            <textarea
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              rows="3"
+              value={profile.experience}
+              onChange={(e) => setProfile({...profile, experience: e.target.value})}
+              placeholder="Your work experience..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Education</label>
+            <textarea
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              rows="2"
+              value={profile.education}
+              onChange={(e) => setProfile({...profile, education: e.target.value})}
+              placeholder="Your education..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Resume</label>
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              onChange={(e) => setResume(e.target.files[0])}
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700"
+          >
+            Save Profile
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  function RecruiterDashboard() {
+    const [activeTab, setActiveTab] = useState('jobs');
+    const [jobs, setJobs] = useState([]);
+    const [clients, setClients] = useState([]);
+    const [showJobForm, setShowJobForm] = useState(false);
+    const [showClientForm, setShowClientForm] = useState(false);
+    const [editingJob, setEditingJob] = useState(null);
+    const [editingClient, setEditingClient] = useState(null);
+
+    useEffect(() => {
+      if (activeTab === 'jobs') fetchJobs();
+      if (activeTab === 'clients') fetchClients();
+    }, [activeTab]);
+
+    const fetchJobs = async () => {
+      try {
+        const response = await fetch(API_BASE_URL + '/jobs', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await response.json();
+        setJobs(data.jobs || []);
+      } catch (error) {
+        showNotification('Failed to fetch', 'error');
+      }
+    };
+
+    const fetchClients = async () => {
+      try {
+        const response = await fetch(API_BASE_URL + '/clients', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await response.json();
+        setClients(data.clients || []);
+      } catch (error) {
+        showNotification('Failed to fetch', 'error');
+      }
+    };
+
+    const deleteJob = async (id) => {
+      if (!window.confirm('Delete?')) return;
+      try {
+        const response = await fetch(API_BASE_URL + '/jobs/' + id, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (response.ok) {
+          showNotification('Deleted');
+          fetchJobs();
+        }
+      } catch (error) {
+        showNotification('Failed', 'error');
+      }
+    };
+
+    const deleteClient = async (id) => {
+      if (!window.confirm('Delete?')) return;
+      try {
+        const response = await fetch(API_BASE_URL + '/clients/' + id, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (response.ok) {
+          showNotification('Deleted');
+          fetchClients();
+        }
+      } catch (error) {
+        showNotification('Failed', 'error');
+      }
+    };
+
+    function JobFormModal() {
+      const [formData, setFormData] = useState(editingJob || {
+        title: '',
+        description: '',
+        requirements: '',
+        location: '',
+        salary: '',
+        client_id: ''
+      });
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const url = editingJob ? API_BASE_URL + '/jobs/' + editingJob.id : API_BASE_URL + '/jobs';
+          const method = editingJob ? 'PUT' : 'POST';
+
+          const response = await fetch(url, {
+            method,
+            headers: {
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+          });
+
+          if (response.ok) {
+            showNotification(editingJob ? 'Updated!' : 'Created!');
+            setShowJobForm(false);
+            setEditingJob(null);
+            fetchJobs();
+          }
+        } catch (error) {
+          showNotification('Failed', 'error');
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onClick={() => setShowJobForm(false)}>
+          <div className="bg-white rounded-lg max-w-2xl w-full p-6 max-h-screen overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-xl font-bold mb-4">{editingJob ? 'Edit Job' : 'Create Job'}</h3>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Title</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-2 border rounded-lg"
+                  value={formData.title}
+                  onChange={(e) => setFormData({...formData, title: e.target.value})}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Description</label>
+                <textarea
+                  className="w-full px-4 py-2 border rounded-lg"
+                  rows="4"
+                  value={formData.description}
+                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Requirements</label>
+                <textarea
+                  className="w-full px-4 py-2 border rounded-lg"
+                  rows="3"
+                  value={formData.requirements}
+                  onChange={(e) => setFormData({...formData, requirements: e.target.value})}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Location</label>
+                  <input
+                    type="text"
+                    className="w-full px-4 py-2 border rounded-lg"
+                    value={formData.location}
+                    onChange={(e) => setFormData({...formData, location: e.target.value})}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Salary</label>
+                  <input
+                    type="text"
+                    className="w-full px-4 py-2 border rounded-lg"
+                    value={formData.salary}
+                    onChange={(e) => setFormData({...formData, salary: e.target.value})}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Client</label>
+                <select
+                  className="w-full px-4 py-2 border rounded-lg"
+                  value={formData.client_id}
+                  onChange={(e) => setFormData({...formData, client_id: e.target.value})}
+                >
+                  <option value="">Select</option>
+                  {clients.map(client => (
+                    <option key={client.id} value={client.id}>{client.company_name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex gap-3">
+                <button type="submit" className="flex-1 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700">
+                  {editingJob ? 'Update' : 'Create'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowJobForm(false);
+                    setEditingJob(null);
+                  }}
+                  className="flex-1 bg-gray-200 py-2 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    function ClientFormModal() {
+      const [formData, setFormData] = useState(editingClient || {
+        company_name: '',
+        contact_person: '',
+        email: '',
+        phone: '',
+        address: ''
+      });
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const url = editingClient ? API_BASE_URL + '/clients/' + editingClient.id : API_BASE_URL + '/clients';
+          const method = editingClient ? 'PUT' : 'POST';
+
+          const response = await fetch(url, {
+            method,
+            headers: {
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+          });
+
+          if (response.ok) {
+            showNotification(editingClient ? 'Updated!' : 'Created!');
+            setShowClientForm(false);
+            setEditingClient(null);
+            fetchClients();
+          }
+        } catch (error) {
+          showNotification('Failed', 'error');
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onClick={() => setShowClientForm(false)}>
+          <div className="bg-white rounded-lg max-w-2xl w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-xl font-bold mb-4">{editingClient ? 'Edit Client' : 'Add Client'}</h3>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Company Name</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-2 border rounded-lg"
+                  value={formData.company_name}
+                  onChange={(e) => setFormData({...formData, company_name: e.target.value})}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Contact Person</label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-2 border rounded-lg"
+                  value={formData.contact_person}
+                  onChange={(e) => setFormData({...formData, contact_person: e.target.value})}
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Email</label>
+                  <input
+                    type="email"
+                    className="w-full px-4 py-2 border rounded-lg"
+                    value={formData.email}
+                    onChange={(e) => setFormData({...formData, email: e.target.value})}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Phone</label>
+                  <input
+                    type="tel"
+                    className="w-full px-4 py-2 border rounded-lg"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Address</label>
+                <textarea
+                  className="w-full px-4 py-2 border rounded-lg"
+                  rows="2"
+                  value={formData.address}
+                  onChange={(e) => setFormData({...formData, address: e.target.value})}
+                />
+              </div>
+              <div className="flex gap-3">
+                <button type="submit" className="flex-1 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700">
+                  {editingClient ? 'Update' : 'Create'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowClientForm(false);
+                    setEditingClient(null);
+                  }}
+                  className="flex-1 bg-gray-200 py-2 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold">Recruiter Dashboard</h2>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+          >
+            <LogOut className="w-4 h-4" />
+            Logout
+          </button>
+        </div>
+
+        <div className="flex gap-4 mb-6">
+          <button
+            onClick={() => setActiveTab('jobs')}
+            className={'px-6 py-3 rounded-lg font-medium ' + (activeTab === 'jobs' ? 'bg-indigo-600 text-white' : 'bg-gray-200')}
+          >
+            Jobs
+          </button>
+          <button
+            onClick={() => setActiveTab('clients')}
+            className={'px-6 py-3 rounded-lg font-medium ' + (activeTab === 'clients' ? 'bg-indigo-600 text-white' : 'bg-gray-200')}
+          >
+            Clients
+          </button>
+        </div>
+
+        {activeTab === 'jobs' && (
+          <div>
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold">Manage Jobs</h3>
+              <button
+                onClick={() => {
+                  setEditingJob(null);
+                  setShowJobForm(true);
+                }}
+                className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+              >
+                <Plus className="w-4 h-4" />
+                Add Job
+              </button>
+            </div>
+            <div className="grid gap-4">
+              {jobs.map(job => (
+                <div key={job.id} className="bg-white p-6 rounded-lg shadow">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h4 className="text-lg font-semibold">{job.title}</h4>
+                      <p className="text-gray-600 mt-2">{job.description}</p>
+                      <div className="flex gap-4 mt-2 text-sm text-gray-500">
+                        <span>{job.location}</span>
+                        <span>{job.salary}</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingJob(job);
+                          setShowJobForm(true);
+                        }}
+                        className="p-2 text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => deleteJob(job.id)}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'clients' && (
+          <div>
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold">Manage Clients</h3>
+              <button
+                onClick={() => {
+                  setEditingClient(null);
+                  setShowClientForm(true);
+                }}
+                className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+              >
+                <Plus className="w-4 h-4" />
+                Add Client
+              </button>
+            </div>
+            <div className="grid gap-4">
+              {clients.map(client => (
+                <div key={client.id} className="bg-white p-6 rounded-lg shadow">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h4 className="text-lg font-semibold">{client.company_name}</h4>
+                      <p className="text-gray-600">{client.contact_person}</p>
+                      <p className="text-sm text-gray-500">{client.email}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingClient(client);
+                          setShowClientForm(true);
+                        }}
+                        className="p-2 text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => deleteClient(client.id)}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {showJobForm && <JobFormModal />}
+        {showClientForm && <ClientFormModal />}
+      </div>
+    );
+  }
+}
